@@ -30,13 +30,14 @@ function printHelp() {
 }
 function parseArgs(argv) {
     const opts = {
-        paths: ["."],
+        paths: [],
         extensions: ["html", "htm"],
         write: false,
         json: false,
         check: false,
         help: false
     };
+    let pathsProvided = false;
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
         if (a === "--help" || a === "-h") {
@@ -47,20 +48,32 @@ function parseArgs(argv) {
             const value = argv[++i];
             if (!value)
                 throw new Error("Missing value for --paths");
-            opts.paths = value
+            const parts = value
                 .split(",")
                 .map(part => part.trim())
                 .filter(Boolean);
+            if (parts.length === 0) {
+                throw new Error("No paths provided for --paths");
+            }
+            if (!pathsProvided) {
+                opts.paths = [];
+                pathsProvided = true;
+            }
+            opts.paths.push(...parts);
             continue;
         }
         if (a === "--extensions") {
             const value = argv[++i];
             if (!value)
                 throw new Error("Missing value for --extensions");
-            opts.extensions = value
+            const parts = value
                 .split(",")
                 .map(part => part.trim().replace(/^\./, "").toLowerCase())
                 .filter(Boolean);
+            if (parts.length === 0) {
+                throw new Error("No extensions provided for --extensions");
+            }
+            opts.extensions = parts;
             continue;
         }
         if (a === "--write") {
@@ -82,6 +95,11 @@ function parseArgs(argv) {
         if (a.startsWith("-")) {
             throw new Error(`Unknown option: ${a}`);
         }
+        opts.paths.push(a);
+        pathsProvided = true;
+    }
+    if (!pathsProvided) {
+        opts.paths = ["."];
     }
     return opts;
 }
